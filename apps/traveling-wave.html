@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>行波与驻波动画 · 传输线电压可视化（网页版）</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --card:#ffffff; --border:#e3e8ee; --ink:#1f2933; --muted:#66727f;
+    --blue:#1f77b4; --orange:#ff7f0e; --red:#d62728; --green:#2ca02c; --purple:#7b3fb3;
+    --accent:#1f77b4;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+       background:var(--bg);color:var(--ink);padding:18px;line-height:1.6;}
+  .wrap{max-width:1180px;margin:0 auto;}
+  header h1{font-size:23px;margin:0 0 6px;}
+  header .sub{color:var(--muted);font-size:13.5px;margin-bottom:16px;}
+  .controls{background:var(--card);border:1px solid var(--border);border-radius:12px;
+       padding:14px 16px;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;}
+  button{font:inherit;border:1px solid var(--border);background:#fff;border-radius:8px;
+       padding:8px 14px;cursor:pointer;transition:.15s;}
+  button:hover{background:#eef3f8;}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent);min-width:96px;}
+  button.primary:hover{background:#155a8a;}
+  .grp{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);}
+  input[type=range]{width:190px;accent-color:var(--accent);}
+  .pills{display:flex;gap:8px;flex-wrap:wrap;}
+  .pill{padding:6px 12px;border-radius:999px;font-size:13px;cursor:pointer;border:1px solid var(--border);background:#fff;user-select:none;}
+  .pill.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  @media(max-width:920px){.grid{grid-template-columns:1fr;}}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;}
+  .card h2{font-size:15px;margin:0 0 8px;}
+  canvas{width:100%;height:auto;display:block;border-radius:8px;background:#fbfcfe;touch-action:none;}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;margin-top:8px;color:var(--muted);align-items:center;}
+  .legend i{display:inline-block;width:22px;height:0;border-top-width:3px;border-top-style:solid;
+            vertical-align:middle;margin-right:6px;}
+  .note{font-size:13px;color:var(--ink);margin-top:10px;background:#eef6ff;border:1px solid #cfe4fb;
+        border-radius:10px;padding:10px 12px;line-height:1.6;}
+  .timebox{font-variant-numeric:tabular-nums;font-weight:600;color:var(--accent);}
+  .readout{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:8px;}
+  .readout b{color:var(--ink);font-variant-numeric:tabular-nums;}
+  .explain{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin-top:16px;}
+  .explain h2{font-size:17px;margin:0 0 10px;}
+  .explain h3{font-size:14px;margin:14px 0 4px;color:#33414f;}
+  .explain p{font-size:13.5px;margin:4px 0;color:#3a4754;}
+  .explain code{background:#eef1f5;padding:1px 6px;border-radius:5px;font-size:12.5px;}
+  .explain ul{margin:4px 0;padding-left:20px;font-size:13.5px;color:#3a4754;}
+  footer{margin-top:18px;font-size:12px;color:var(--muted);border-top:1px solid var(--border);padding-top:12px;}
+  .tag{display:inline-block;background:#eef1f5;border-radius:6px;padding:1px 7px;margin:2px 2px 0 0;font-size:11.5px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>行波与驻波动画 · 传输线电压可视化</h1>
+    <div class="sub">
+      本网页还原自课件中的可执行动画（<code>行波与驻波动画.exe</code> / <code>.hta</code> / <code>animation.html</code>）。
+      展示传输线上 <b>入射波 / 反射波 / 合成波(总电压)</b> 随位置 x 的瞬时波形，以及
+      <b>电压振幅 |V| 随位置的变化（包络）</b>。点 <b>暂停</b> 后可拖动“时间”滑块逐帧观察；也可在上方波形图上
+      <b>拖动竖线选点</b>，观察该点电压随时间的振荡。
+    </div>
+  </header>
+
+  <div class="controls">
+    <button id="play" class="primary">&#9208; 暂停</button>
+    <div class="grp">
+      <span>时间 t（0 ~ 1 个周期 T）&nbsp;<span class="timebox" id="tlabel">0.00</span></span>
+      <input type="range" id="time" min="0" max="1" step="0.005" value="0">
+    </div>
+    <div class="grp">
+      <span>播放速度</span>
+      <input type="range" id="speed" min="0.05" max="1.5" step="0.05" value="0.4">
+    </div>
+    <div class="grp">
+      <span>反射系数 Γ（切换 行波/驻波/行驻波）</span>
+      <input type="range" id="gamma" min="-1" max="1" step="0.02" value="0">
+    </div>
+    <div class="grp">
+      <span>预设</span>
+      <div class="pills">
+        <span class="pill active" data-g="0">行波 Γ=0</span>
+        <span class="pill" data-g="-1">驻波 Γ=-1（短路）</span>
+        <span class="pill" data-g="1">驻波 Γ=+1（开路）</span>
+        <span class="pill" data-g="0.5">行驻波 Γ=0.5</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>上：瞬时电压波形 V(x,t)</h2>
+      <canvas id="cv1" width="900" height="430"></canvas>
+      <div class="legend">
+        <span><i style="border-color:var(--blue);border-top-style:dashed"></i>入射波 Vᵢ</span>
+        <span><i style="border-color:var(--orange);border-top-style:dashed"></i>反射波 Vᵣ</span>
+        <span><i style="border-color:var(--red)"></i>合成波 V（总电压）</span>
+      </div>
+      <div class="readout">
+        <span>选点 x = <b id="xval">0.25</b> λ</span>
+        <span>该点当前 V = <b id="vval">0.00</b></span>
+        <span>该点振幅(包络) = <b id="aval">0.00</b></span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>下：电压振幅随位置变化 |V|ₘₐₓ(x)</h2>
+      <canvas id="cv2" width="900" height="430"></canvas>
+      <div class="legend">
+        <span><i style="border-color:var(--green)"></i>电压振幅包络 |V|ₘₐₓ</span>
+        <span style="color:var(--purple)">▏节点（振幅≈0）&nbsp;&nbsp;▮ 腹点（振幅最大）</span>
+      </div>
+      <div class="readout">
+        <span>电压驻波比 VSWR = <b id="vswr">1.00</b></span>
+        <span>反射系数 |Γ| = <b id="gmag">0.00</b></span>
+        <span>状态：<b id="statelbl">行波</b></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="note" id="note"></div>
+
+  <section class="explain">
+    <h2>物理原理速览</h2>
+    <p>传输线上任意位置 x、任意时刻 t 的总电压是<b>入射波</b>与<b>反射波</b>的叠加：</p>
+    <p><code>V(x,t) = cos(ωt − βx) + Γ·cos(ωt + βx)</code>，
+       其中 β=2π（设波长 λ=1，显示区间 0~2λ），Γ 为终端反射系数。</p>
+
+    <h3>① 行波（Γ = 0，匹配负载）</h3>
+    <p>无反射，合成波即为入射波，波形整体向 +x 方向传播，振幅<b>不随位置变化</b>。此时 VSWR = 1，传输效率最高。</p>
+
+    <h3>② 驻波（|Γ| = 1，终端全反射）</h3>
+    <p>入射波与反射波<b>等幅、反向传播</b>，叠加后波形<b>不再前进</b>，各点只在原地上下振动：</p>
+    <ul>
+      <li><b>节点</b>：振幅恒为 0 的位置（始终不动）；</li>
+      <li><b>腹点</b>：振幅达到最大 |1+Γ| 的位置（振动最剧烈）。</li>
+    </ul>
+    <p>短路 Γ=−1 时，节点位于 x = 0, 0.5λ, 1λ, 1.5λ, 2λ；开路 Γ=+1 时，节点位于 x = 0.25λ, 0.75λ, 1.25λ, 1.75λ。两种情形节点/腹点正好错开 λ/4。</p>
+
+    <h3>③ 行驻波（0 &lt; |Γ| &lt; 1，部分反射）</h3>
+    <p>既有向 +x 传播的“行波成分”，又有原地振动的“驻波成分”，振幅<b>随位置起伏</b>。电压驻波比：</p>
+    <p><code>VSWR = (1 + |Γ|) / (1 − |Γ|)</code>，介于 1（纯行波）与 ∞（纯驻波）之间。</p>
+
+    <h3>怎么看这张图</h3>
+    <ul>
+      <li>上方图：实线是<b>当前时刻</b>的合成波，两条虚线分别是入射波、反射波；淡绿虚线为振幅包络，作背景参考。</li>
+      <li>下方图：绿色区域是<b>各位置能达到的最大振幅</b>（与时间无关），它决定了线上电压是否会“过冲”——这就是包络/驻波比的意义。</li>
+      <li>拖动上方图的竖线可“钉住”某一点，观察它在完整一个周期 T 内的电压起伏。</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div>原始课件文件清单（需放在同一文件夹）：</div>
+    <div style="margin-top:6px;">
+      <span class="tag">行波与驻波动画.exe</span>
+      <span class="tag">行波与驻波动画.hta</span>
+      <span class="tag">行波与驻波动画.pptx</span>
+      <span class="tag">animation.html</span>
+      <span class="tag">app_embedded.py（pywebview 外壳）</span>
+    </div>
+    <div style="margin-top:8px;">本网页为上述可执行动画的独立、零依赖复刻：用浏览器直接打开即可，无需安装、无需联网。</div>
+  </footer>
+</div>
+
+<script>
+var BETA = 2*Math.PI;
+function envAmp(x, G){ return Math.sqrt((1+G)*(1+G) - 4*G*Math.sin(BETA*x)*Math.sin(BETA*x)); }
+function inc(x,t){ return Math.cos(2*Math.PI*t - BETA*x); }
+function ref(x,t,G){ return G*Math.cos(2*Math.PI*t + BETA*x); }
+function res(x,t,G){ return inc(x,t)+ref(x,t,G); }
+
+var cv1=document.getElementById('cv1'), cv2=document.getElementById('cv2');
+var ctx1=cv1.getContext('2d'), ctx2=cv2.getContext('2d');
+var X_MAX=2;
+var N=400;
+var t=0, playing=true, speed=0.4, G=0, probeX=0.25;
+
+var tEl=document.getElementById('time'), spEl=document.getElementById('speed'),
+    gEl=document.getElementById('gamma'), tLab=document.getElementById('tlabel'),
+    note=document.getElementById('note'), playBtn=document.getElementById('play'),
+    xvalEl=document.getElementById('xval'), vvalEl=document.getElementById('vval'),
+    avalEl=document.getElementById('aval'), vswrEl=document.getElementById('vswr'),
+    gmagEl=document.getElementById('gmag'), statelblEl=document.getElementById('statelbl');
+
+function resize(c){
+  var r=c.getBoundingClientRect();
+  var dpr=window.devicePixelRatio||1;
+  c.width=r.width*dpr; c.height=430*dpr;
+  var cx=c.getContext('2d'); cx.setTransform(dpr,0,0,dpr,0,0);
+  return {w:r.width, h:430};
+}
+var dim1=resize(cv1), dim2=resize(cv2);
+window.addEventListener('resize',function(){dim1=resize(cv1);dim2=resize(cv2);draw();});
+
+function ylim(){ return (1+Math.abs(G))*1.18 + 0.001; }
+
+// find nodes (envelope minima ~0) and antinodes (maxima) for current G
+function envelopeExtrema(){
+  var nodes=[], antinodes=[];
+  var prev=envAmp(0,G), prevSlope=0;
+  var maxV=-1, minV=1e9;
+  for(var i=0;i<=N;i++){
+    var x=X_MAX*i/N, e=envAmp(x,G);
+    if(e>maxV)maxV=e; if(e<minV)minV=e;
+  }
+  var hasRealNodes = (maxV>1e-6) && (minV < 0.04*maxV);
+  if(hasRealNodes){
+    for(var k=0;k*0.5<=X_MAX+1e-9;k++){
+      var xn=k*0.5;
+      // for Γ=-1 nodes at multiples of 0.5; for Γ=+1 nodes at 0.25 offsets
+      if(Math.abs(G+1)<1e-3){ nodes.push(xn); }
+      else if(Math.abs(G-1)<1e-3){ if(Math.abs(xn-0.25)<1e-9 || Math.abs(xn-0.75)<1e-9 || Math.abs(xn-1.25)<1e-9 || Math.abs(xn-1.75)<1e-9) nodes.push(xn); }
+    }
+  }
+  // antinodes: maxima of envelope
+  var step=0.005;
+  for(var x2=0;x2<=X_MAX+1e-9;x2+=step){
+    var eL=envAmp(Math.max(0,x2-step),G), eM=envAmp(x2,G), eR=envAmp(Math.min(X_MAX,x2+step),G);
+    if(eM>=eL && eM>=eR && eM>1e-6){ antinodes.push(+x2.toFixed(3)); }
+  }
+  // dedupe antinodes
+  var uniq=[]; for(var a=0;a<antinodes.length;a++){ if(uniq.length===0||Math.abs(uniq[uniq.length-1]-antinodes[a])>0.06) uniq.push(antinodes[a]); }
+  return {nodes:nodes, antinodes:uniq, maxV:maxV, minV:minV};
+}
+
+function drawPanel(ctx, dim, mode){
+  var w=dim.w, h=dim.h, padL=46, padR=14, padT=16, padB=30;
+  var pw=w-padL-padR, ph=h-padT-padB, midY=padT+ph/2, A=ylim();
+  ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle='#eef1f5'; ctx.lineWidth=1;
+  for(var i=0;i<=4;i++){ var y=padT+ph*i/4; ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(padL+pw,y);ctx.stroke(); }
+  for(var j=0;j<=8;j++){ var x=padL+pw*j/8; ctx.beginPath();ctx.moveTo(x,padT);ctx.lineTo(x,padT+ph);ctx.stroke(); }
+  ctx.strokeStyle='#cbd3db'; ctx.beginPath();
+  ctx.moveTo(padL,midY); ctx.lineTo(padL+pw,midY); ctx.stroke();
+  ctx.fillStyle='#66727f'; ctx.font='11px sans-serif';
+  ctx.fillText('x=0', padL-2, padT+ph+16);
+  ctx.fillText('x=λ', padL+pw/2-6, padT+ph+16);
+  ctx.fillText('x=2λ', padL+pw-22, padT+ph+16);
+  ctx.save(); ctx.translate(14,midY); ctx.rotate(-Math.PI/2);
+  ctx.fillText('电压 V', -14, 0); ctx.restore();
+
+  var X2px = function(x){ return padL + (x/X_MAX)*pw; };
+  var V2py = function(v){ return midY - (v/A)*(ph/2); };
+
+  if(mode==='wave'){
+    ctx.strokeStyle='rgba(44,160,44,0.35)'; ctx.lineWidth=1; ctx.setLineDash([4,3]);
+    ctx.beginPath();
+    for(var i2=0;i2<=N;i2++){var x=X_MAX*i2/N; var e=envAmp(x,G); var px=X2px(x),py=V2py(e); i2?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+    ctx.stroke();
+    ctx.beginPath();
+    for(var i3=0;i3<=N;i3++){var x=X_MAX*i3/N; var e=envAmp(x,G); var px=X2px(x),py=V2py(-e); i3?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+    ctx.stroke(); ctx.setLineDash([]);
+    // incident
+    ctx.strokeStyle='#1f77b4'; ctx.lineWidth=1.6; ctx.setLineDash([6,4]);
+    ctx.beginPath();
+    for(var i4=0;i4<=N;i4++){var x=X_MAX*i4/N; var px=X2px(x),py=V2py(inc(x,t)); i4?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+    ctx.stroke(); ctx.setLineDash([]);
+    // reflected
+    ctx.strokeStyle='#ff7f0e'; ctx.lineWidth=1.6; ctx.setLineDash([6,4]);
+    ctx.beginPath();
+    for(var i5=0;i5<=N;i5++){var x=X_MAX*i5/N; var px=X2px(x),py=V2py(ref(x,t,G)); i5?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+    ctx.stroke(); ctx.setLineDash([]);
+    // resultant
+    ctx.strokeStyle='#d62728'; ctx.lineWidth=2.8;
+    ctx.beginPath();
+    for(var i6=0;i6<=N;i6++){var x=X_MAX*i6/N; var px=X2px(x),py=V2py(res(x,t,G)); i6?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+    ctx.stroke();
+    ctx.fillStyle='#1f77b4'; ctx.fillText('→ 入射波传播方向 +x', padL+8, padT+12);
+    // probe line
+    var pxProbe=X2px(probeX);
+    ctx.strokeStyle='rgba(123,63,179,0.7)'; ctx.lineWidth=1.5; ctx.setLineDash([2,3]);
+    ctx.beginPath();ctx.moveTo(pxProbe,padT);ctx.lineTo(pxProbe,padT+ph);ctx.stroke();ctx.setLineDash([]);
+    // probe dot on resultant
+    var vProbe=res(probeX,t,G);
+    ctx.fillStyle='#7b3fb3';
+    ctx.beginPath();ctx.arc(pxProbe,V2py(vProbe),4.5,0,2*Math.PI);ctx.fill();
+    ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();
+  } else {
+    var ex=envelopeExtrema();
+    ctx.fillStyle='rgba(44,160,44,0.12)';
+    ctx.beginPath(); ctx.moveTo(X2px(0),V2py(0));
+    for(var i7=0;i7<=N;i7++){var x=X_MAX*i7/N; ctx.lineTo(X2px(x),V2py(envAmp(x,G)));}
+    for(var i8=N;i8>=0;i8--){var x=X_MAX*i8/N; ctx.lineTo(X2px(x),V2py(-envAmp(x,G)));}
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle='#2ca02c'; ctx.lineWidth=2.4;
+    ctx.beginPath();
+    for(var i9=0;i9<=N;i9++){var x=X_MAX*i9/N; var px=X2px(x),py=V2py(envAmp(x,G)); i9?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+    ctx.stroke();
+    ctx.beginPath();
+    for(var i10=0;i10<=N;i10++){var x=X_MAX*i10/N; var px=X2px(x),py=V2py(-envAmp(x,G)); i10?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+    ctx.stroke();
+    // nodes + antinodes
+    ctx.font='11px sans-serif';
+    for(var ni=0;ni<ex.nodes.length;ni++){
+      var xn=ex.nodes[ni], px=X2px(xn);
+      ctx.strokeStyle='rgba(123,63,179,0.65)'; ctx.lineWidth=1.2; ctx.setLineDash([3,3]);
+      ctx.beginPath();ctx.moveTo(px,padT);ctx.lineTo(px,padT+ph);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle='#7b3fb3'; ctx.fillText('节点', px-12, padT+12);
+    }
+    for(var ai=0;ai<ex.antinodes.length;ai++){
+      var xa=ex.antinodes[ai], pxa=X2px(xa);
+      ctx.strokeStyle='rgba(214,39,40,0.55)';
+      ctx.beginPath();ctx.moveTo(pxa,padT);ctx.lineTo(pxa,padT+ph);ctx.stroke();
+      ctx.fillStyle='#b3212b'; ctx.fillText('腹点', pxa-12, padT+ph-6);
+    }
+  }
+}
+
+function updateReadouts(){
+  var e=envAmp(probeX,G);
+  xvalEl.textContent=probeX.toFixed(2);
+  vvalEl.textContent=res(probeX,t,G).toFixed(2);
+  avalEl.textContent=e.toFixed(2);
+  gmagEl.textContent=Math.abs(G).toFixed(2);
+  var vswr = (1-Math.abs(G))<1e-6 ? '∞' : ((1+Math.abs(G))/(1-Math.abs(G))).toFixed(2);
+  vswrEl.textContent=vswr;
+  var st;
+  if(Math.abs(G)<1e-3) st='行波';
+  else if(Math.abs(Math.abs(G)-1)<1e-3) st=(G<0)?'驻波(短路)':'驻波(开路)';
+  else st='行驻波';
+  statelblEl.textContent=st;
+}
+
+function draw(){
+  drawPanel(ctx1,dim1,'wave');
+  drawPanel(ctx2,dim2,'env');
+  tLab.textContent=t.toFixed(2);
+  tEl.value=t;
+  updateReadouts();
+  var gtxt;
+  if(Math.abs(G)<1e-3){
+    gtxt='匹配负载 Γ=0：无反射，合成波=入射波，整体向 +x 传播 → <b>行波</b>（振幅不随位置变化，VSWR=1）。';
+  } else if(Math.abs(Math.abs(G)-1)<1e-3){
+    gtxt='终端全反射 |Γ|=1：入射波与反射波等幅反相叠加，节点/腹点固定，波形不传播 → <b>驻波</b>（短路 Γ=-1 节点在 x=0,0.5λ…；开路 Γ=+1 节点在 x=0.25λ…）。';
+  } else {
+    gtxt='部分反射 |Γ|='+Math.abs(G).toFixed(2)+'：既有传播又有驻波成分 → <b>行驻波</b>（振幅随位置起伏，VSWR='+((1+Math.abs(G))/(1-Math.abs(G))).toFixed(2)+'）。';
+  }
+  note.innerHTML='当前状态：'+gtxt;
+}
+
+// ---- probe dragging on cv1 ----
+var dragging=false;
+function setProbeFromEvent(ev){
+  var r=cv1.getBoundingClientRect();
+  var cx = (ev.touches?ev.touches[0].clientX:ev.clientX) - r.left;
+  var w=cv1.width/(window.devicePixelRatio||1);
+  var padL=46, padR=14, pw=w-padL-padR;
+  var x=(cx-padL)/pw*X_MAX;
+  probeX=Math.max(0,Math.min(X_MAX,x));
+  draw();
+}
+cv1.addEventListener('mousedown',function(e){dragging=true;setProbeFromEvent(e);});
+cv1.addEventListener('mousemove',function(e){if(dragging)setProbeFromEvent(e);});
+window.addEventListener('mouseup',function(){dragging=false;});
+cv1.addEventListener('touchstart',function(e){dragging=true;setProbeFromEvent(e);e.preventDefault();},{passive:false});
+cv1.addEventListener('touchmove',function(e){if(dragging){setProbeFromEvent(e);e.preventDefault();}},{passive:false});
+cv1.addEventListener('touchend',function(){dragging=false;});
+
+var last=performance.now();
+function loop(now){
+  var dt=(now-last)/1000; last=now;
+  if(playing){ t=(t+dt*speed)%1; if(t<0)t+=1; draw(); }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// ---- controls ----
+playBtn.onclick=function(){playing=!playing; playBtn.textContent=playing?'⏸ 暂停':'▶ 播放';};
+tEl.oninput=function(){ playing=false; playBtn.textContent='▶ 播放'; t=parseFloat(tEl.value); draw(); };
+spEl.oninput=function(){ speed=parseFloat(spEl.value); };
+gEl.oninput=function(){
+  G=parseFloat(gEl.value);
+  var pills=document.querySelectorAll('.pill');
+  for(var pi=0;pi<pills.length;pi++){ pills[pi].classList.remove('active'); }
+  draw();
+};
+var pills=document.querySelectorAll('.pill');
+for(var pj=0;pj<pills.length;pj++){
+  (function(p){
+    p.onclick=function(){
+      var others=document.querySelectorAll('.pill');
+      for(var oi=0;oi<others.length;oi++){ others[oi].classList.remove('active'); }
+      p.classList.add('active');
+      G=parseFloat(p.getAttribute('data-g'));
+      gEl.value=G;
+      draw();
+    };
+  })(pills[pj]);
+}
+draw();
+</script>
+</body>
+</html>

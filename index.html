@@ -137,7 +137,7 @@ nav::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:3px;
    tag  : 小标签（可为空字符串）
    desc : 一句话说明
    file : 相对路径
-   icon : 可选，图标类型 'chart' | 'wave' | 'grid'
+   icon : 可选，图标类型 'chart' | 'wave' | 'grid' | 'pulse'
    ============================================================ */
 const APPS = [
   {
@@ -155,13 +155,22 @@ const APPS = [
     desc: '立体透视图 × kx、ky、kc、β、k 矢量联动',
     file: 'apps/waveguide.html',
     icon: 'wave'
+  },
+  {
+    id: 'traveling-wave',
+    name: '行波与驻波',
+    tag: '传输线',
+    desc: '瞬时电压波形 V(x,t) · 振幅分布 · 反射系数调节',
+    file: 'apps/traveling-wave.html',
+    icon: 'pulse'
   }
 ];
 
 const ICONS = {
   chart: '<svg viewBox="0 0 24 24" fill="none" stroke="#7FB2DC" stroke-width="1.6"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="5"/><path d="M3.6 12h16.8"/><circle cx="16" cy="8.4" r="1.6" fill="#C0392B" stroke="none"/></svg>',
   wave: '<svg viewBox="0 0 24 24" fill="none" stroke="#7FB2DC" stroke-width="1.6"><rect x="3.4" y="6" width="17.2" height="12" rx="1.4"/><path d="M7 12c1.6-2.4 3.2-2.4 4.8 0s3.2 2.4 4.8 0"/><path d="M12 6v12" stroke-dasharray="2 2"/></svg>',
-  grid: '<svg viewBox="0 0 24 24" fill="none" stroke="#7FB2DC" stroke-width="1.6"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>'
+  grid: '<svg viewBox="0 0 24 24" fill="none" stroke="#7FB2DC" stroke-width="1.6"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>',
+  pulse: '<svg viewBox="0 0 24 24" fill="none" stroke="#7FB2DC" stroke-width="1.6"><path d="M3 12c2.4-6.2 4.8-6.2 7.2 0s4.8 6.2 7.2 0"/><path d="M3 19h18" stroke-dasharray="2 2" opacity=".55"/></svg>'
 };
 
 const nav = document.getElementById('nav');
