@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>矩形波导立体透视图 × 波矢空间矢量图</title>
+<style>
+:root{
+  --font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+  --color-background-primary:#ffffff;
+  --color-background-secondary:#f4f6f8;
+  --color-background-success:#E1F5EE;
+  --color-background-danger:#FCEBEB;
+  --color-text-primary:#1c1f23;
+  --color-text-secondary:#5F5E5A;
+  --color-text-tertiary:#888780;
+  --color-text-success:#0F6E56;
+  --color-text-danger:#A32D2D;
+  --color-border-tertiary:rgba(0,0,0,0.14);
+  --border-radius-md:8px;
+  --border-radius-lg:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:#f7f8fa;color:var(--color-text-primary);font-family:var(--font-sans);font-size:13px;line-height:1.6}
+.wrap{max-width:1180px;margin:0 auto;padding:26px 20px 48px}
+h1{font-size:20px;font-weight:500;margin:0 0 4px}
+.sub{font-size:13px;color:var(--color-text-secondary);margin:0 0 18px}
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:16px 20px 20px}
+.head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.badge{font-size:11px;padding:2px 8px;border-radius:10px;background:var(--color-background-success);color:var(--color-text-success)}
+.hint{font-size:11px;color:var(--color-text-tertiary);margin-left:auto}
+.views{display:flex;gap:12px;flex-wrap:wrap}
+.view{flex:1 1 380px;min-width:0}
+.vtitle{font-size:13px;font-weight:500;margin:0 0 6px}
+canvas{width:100%;height:min(56vh,440px);display:block;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);background:var(--color-background-primary);cursor:grab;touch-action:none}
+button,select{border:0.5px solid rgba(0,0,0,0.2);border-radius:6px;background:#fff;padding:4px 8px;font-family:inherit;font-size:12px;color:inherit;cursor:pointer}
+button:hover{background:#f0f2f5}
+input[type=range]{width:100%;height:18px;accent-color:#534AB7;cursor:pointer}
+input[type=checkbox]{accent-color:#534AB7;cursor:pointer}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:10px;margin-top:14px}
+.grp{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:8px 10px}
+.gl{font-size:11px;color:var(--color-text-secondary);margin-bottom:5px}
+.btns{display:flex;flex-wrap:wrap;gap:4px}
+.btns button{font-size:11px;padding:3px 6px}
+.row{display:flex;gap:6px;align-items:center;font-size:12px}
+.sw{display:flex;gap:6px;align-items:center;font-size:11px;margin:3px 0}
+#wv-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin-top:14px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:12px;font-size:11px;color:var(--color-text-secondary)}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.eq{margin-top:10px;font-family:var(--font-mono);font-size:11px;color:var(--color-text-secondary)}
+.notes{margin-top:16px;background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:16px 20px}
+.notes h2{font-size:14px;font-weight:500;margin:0 0 10px}
+.notes ol{margin:0;padding-left:20px}
+.notes li{margin:0 0 8px;color:var(--color-text-secondary)}
+.notes b{font-weight:500;color:var(--color-text-primary)}
+.formula{font-family:var(--font-mono);font-size:12px;background:var(--color-background-secondary);border-radius:6px;padding:8px 10px;margin:10px 0;color:var(--color-text-primary);overflow-x:auto}
+.foot{margin-top:12px;font-size:11px;color:var(--color-text-tertiary)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>矩形波导：立体透视图 × 波矢空间矢量图</h1>
+<p class="sub">两图共享同一视角与同一组参数 · 拖动任一画布同步旋转 · 滚轮同步缩放</p>
+
+<div class="card">
+<h2 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">矩形波导立体透视图与 kx、ky、kc、β、k 波矢三维矢量图的联动可视化</h2>
+<div class="head">
+<span style="font-size:15px;font-weight:500">TE<sub>mn</sub> / TM<sub>mn</sub> 模式的波矢分解与射线图像</span>
+<span id="wv-state" class="badge">传播</span>
+<span class="hint">拖拽旋转 · 滚轮缩放 · 矢量长度按 max(k, kc) 归一化</span>
+</div>
+
+<div class="views">
+<div class="view">
+<p class="vtitle">① 矩形波导立体透视图 · 平面波在壁间反射</p>
+<canvas id="wg-cv"></canvas>
+</div>
+<div class="view">
+<p class="vtitle">② 波矢空间矢量图 · kc ⟂ β</p>
+<canvas id="wv-cv"></canvas>
+</div>
+</div>
+
+<div class="ctl">
+<div class="grp"><div class="gl">模式预设（自动把 f 提到 1.35 fc 以上）</div><div class="btns">
+<button data-p="1,0">TE10</button><button data-p="2,0">TE20</button><button data-p="0,1">TE01</button><button data-p="1,1">TE11</button><button data-p="2,1">TE21</button>
+</div></div>
+<div class="grp"><div class="gl">模式序号</div><div class="row"><span>m</span><select id="wv-m"><option>0</option><option selected>1</option><option>2</option><option>3</option></select><span>n</span><select id="wv-n"><option>0</option><option selected>1</option><option>2</option><option>3</option></select></div></div>
+<div class="grp"><div class="gl"><span>宽边 a</span><span id="wv-av" style="float:right">40.0 mm</span></div><input id="wv-a" type="range" min="10" max="60" step="0.5" value="40"></div>
+<div class="grp"><div class="gl"><span>窄边 b</span><span id="wv-bv" style="float:right">20.0 mm</span></div><input id="wv-b" type="range" min="5" max="40" step="0.5" value="20"></div>
+<div class="grp"><div class="gl"><span>频率 f</span><span id="wv-fv" style="float:right">12.0 GHz</span></div><input id="wv-f" type="range" min="1" max="40" step="0.1" value="12"></div>
+<div class="grp"><div class="gl">显示选项</div>
+<label class="sw"><input id="wv-auto" type="checkbox">自动旋转</label>
+<label class="sw"><input id="wv-sph" type="checkbox">等 k 球面（虚线）</label>
+<label class="sw"><input id="wv-aux" type="checkbox" checked>辅助分解线</label>
+<label class="sw"><input id="wg-stand" type="checkbox" checked>截面驻波示意</label>
+<button id="wv-reset" style="font-size:11px;margin-top:4px">复位视角</button>
+</div>
+</div>
+
+<div id="wv-nums"></div>
+<div class="legend">
+<span><i style="background:#185FA5"></i>kx = mπ/a</span>
+<span><i style="background:#3B6D11"></i>ky = nπ/b</span>
+<span><i style="background:#BA7517"></i>kc = √(kx²+ky²)</span>
+<span><i style="background:#A32D2D"></i>β = √(k²−kc²)</span>
+<span><i style="background:#534AB7"></i>k = ω√με</span>
+<span><i style="background:#D85A30"></i>波导内平面波射线</span>
+</div>
+<div class="eq">k⃗ = kx x̂ + ky ŷ + β ẑ　　k² = kx² + ky² + β² = kc² + β²　　cosθ = β/k，tanθ = kc/β</div>
+</div>
+
+<div class="notes">
+<h2>读图要点</h2>
+<ol>
+<li><b>两图是同一组矢量的两种画法</b>：右图是 k 空间里的矢量分解，左图把同样的 kx、ky、β 放进真实的 a×b 矩形波导里。两图共用同一坐标系方向和同一旋转角，拖任意一张，另一张同步转动，可以直接对照分量方向。</li>
+<li><b>横向平面内的直角三角形</b>：橙色 kc 是蓝色 kx 与绿色 ky 的矢量和，kc² = kx² + ky²，kx = mπ/a、ky = nπ/b（即 kx·a = mπ、ky·b = nπ，截面上正好容纳 m、n 个半驻波）。kc 只由尺寸和模式决定，与频率无关。</li>
+<li><b>与传播方向构成的第二个直角三角形</b>：紫色 k 为斜边，kc 与红色 β 为直角边，β = √(k² − kc²)，k = ω√με = 2πf/c。图中直角符号标出 kc ⟂ β；勾选「等 k 球面」可见传播时 k 的终点恰落在半径 k 的球面上。</li>
+<li><b>左图的射线倾角就是右图的矢量方向</b>：构成模式的平面波波矢为 (±kx, ±ky, β)，它与 z 轴夹角 θ 满足 cosθ = β/k、sinθ = kc/k、tanθ = kc/β。射线轨迹用镜像折叠法生成：x(z) = fold((kx/β)z, a)、y(z) = fold((ky/β)z, b)，碰到金属壁只翻转对应分量。频率升高 → β 增大 → θ 减小 → 射线更贴近轴线、反弹变稀；f → fc 时 θ → 90°，只在横向来回、不再前进。</li>
+<li><b>传播与截止</b>：fc = c·kc/(2π) = (c/2)√((m/a)² + (n/b)²)。f &gt; fc 时 β 为实数，λg = 2π/β；f &lt; fc 时 β = jα（α = √(kc² − k²)），左图改画沿 z 快速收敛的指数衰减包络，右图改画红色 α 虚线，不再有传播射线。</li>
+<li><b>物理含义的边界</b>：图中射线是构成横向驻波的四个平面波之一，四者叠加才形成 TE<sub>mn</sub>/TM<sub>mn</sub> 模式。TE 与 TM 的 kx、ky、kc、β 完全相同，差别只在场分量结构；TM 模式要求 m、n ≥ 1。</li>
+</ol>
+<div class="formula">kc² = kx² + ky²　|　β = k√(1 − (fc/f)²)　|　λc = 2π/kc　|　λg = λ/√(1 − (λ/λc)²)　|　θ = arctan(kc/β)</div>
+<div class="foot">右图矢量长度按 max(k, kc) 归一化，左图波导宽边 a 归一化为 1、沿 z 取 4a 长；数值面板给出真实量纲值（rad/m、GHz、mm、度）。默认 a = 40 mm、b = 20 mm、TE11、f = 12 GHz，fc ≈ 8.38 GHz。</div>
+</div>
+</div>
+
+<script>
+(function(){
+const C0=299792458, $=id=>document.getElementById(id);
+const cvW=$('wg-cv'), cxW=cvW.getContext('2d');
+const cvK=$('wv-cv'), cxK=cvK.getContext('2d');
+const FONT=getComputedStyle(document.body).fontFamily||'sans-serif';
+let Wg=600,Hg=440,Wk=600,Hk=440,yaw=-0.62,pitch=0.38,zoom=1,drag=false,lx=0,ly=0,dirty=true,auto=false;
+const S={a:40,b:20,m:1,n:1,f:12};
+let cur=null;
+const C={cx:null,ox:0,oy:0,s:1};
+function fit(){[[cvW,'g'],[cvK,'k']].forEach(function(v){const c=v[0],r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=Math.max(1,Math.round(r.width*d));c.height=Math.max(1,Math.round(r.height*d));c.getContext('2d').setTransform(d,0,0,d,0,0);if(v[1]==='g'){Wg=r.width;Hg=r.height;}else{Wk=r.width;Hk=r.height;}});dirty=true;}
+function P(x,y,z){const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);const X=x*cy+z*sy,Z=-x*sy+z*cy,Y=y*cp-Z*sp,D=y*sp+Z*cp;return{x:C.ox+C.s*X,y:C.oy-C.s*Y,d:D};}
+function seg(a,b,c,w,d){const p=P.apply(null,a),q=P.apply(null,b),g=C.cx;g.save();g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';if(d)g.setLineDash(d);g.beginPath();g.moveTo(p.x,p.y);g.lineTo(q.x,q.y);g.stroke();g.restore();}
+function tag(t,pos,c,dx,dy){const p=P.apply(null,pos),g=C.cx;g.save();g.font='500 12px '+FONT;g.lineWidth=3.5;g.strokeStyle='#ffffff';g.lineJoin='round';g.strokeText(t,p.x+dx,p.y+dy);g.fillStyle=c;g.fillText(t,p.x+dx,p.y+dy);g.restore();}
+function vec(a,b,c,w,lab,dx,dy,dash,lt){const p=P.apply(null,a),q=P.apply(null,b),g=C.cx;g.save();g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';if(dash)g.setLineDash([5,4]);g.beginPath();g.moveTo(p.x,p.y);g.lineTo(q.x,q.y);g.stroke();if(!dash){const ang=Math.atan2(q.y-p.y,q.x-p.x),h=8+w;g.setLineDash([]);g.fillStyle=c;g.beginPath();g.moveTo(q.x,q.y);g.lineTo(q.x-h*Math.cos(ang-0.4),q.y-h*Math.sin(ang-0.4));g.lineTo(q.x-h*Math.cos(ang+0.4),q.y-h*Math.sin(ang+0.4));g.closePath();g.fill();}g.restore();if(lab){const t=lt===undefined?0.5:lt;tag(lab,[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],c,dx,dy);}}
+function poly(pts,fill){const g=C.cx;g.beginPath();pts.forEach(function(v,i){const p=P.apply(null,v);i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y);});g.closePath();g.fillStyle=fill;g.fill();}
+function fold(u,L){const t=((u%(2*L))+2*L)%(2*L);return L-Math.abs(t-L);}
+function calc(){const a=S.a/1000,b=S.b/1000,kx=S.m*Math.PI/a,ky=S.n*Math.PI/b,kc=Math.hypot(kx,ky),fc=C0*kc/(2*Math.PI),f=S.f*1e9,k=2*Math.PI*f/C0,dd=k*k-kc*kc,prop=dd>0,beta=prop?Math.sqrt(dd):0,alpha=prop?0:Math.sqrt(-dd),u=1/Math.max(k,kc,1e-9);return{kx:kx,ky:ky,kc:kc,k:k,fc:fc,f:f,prop:prop,beta:beta,alpha:alpha,X:kx*u,Y:ky*u,Kc:kc*u,B:beta*u,A:alpha*u,K:k*u,lg:prop?2*Math.PI/beta*1000:NaN,lc:kc>0?2*Math.PI/kc*1000:Infinity,theta:prop?Math.atan2(kc,beta)*180/Math.PI:NaN,ratio:fc>0?f/fc:Infinity};}
+function fmt(v,n){return (Math.round(v*Math.pow(10,n))/Math.pow(10,n)).toFixed(n);}
+function ui(){const d=cur,st=$('wv-state');st.textContent=d.prop?'传播':'截止（消逝）';st.style.background=d.prop?'var(--color-background-success)':'var(--color-background-danger)';st.style.color=d.prop?'var(--color-text-success)':'var(--color-text-danger)';
+const it=[['kx (rad/m)',fmt(d.kx,1)],['ky (rad/m)',fmt(d.ky,1)],['kc (rad/m)',fmt(d.kc,1)],['k (rad/m)',fmt(d.k,1)],['β (rad/m)',d.prop?fmt(d.beta,1):'j·'+fmt(d.alpha,1)],['fc (GHz)',fmt(d.fc/1e9,2)],['f / fc',isFinite(d.ratio)?fmt(d.ratio,2):'∞'],['λg (mm)',d.prop?fmt(d.lg,1):'—'],['λc (mm)',isFinite(d.lc)?fmt(d.lc,1):'—'],['θ (°)',d.prop?fmt(d.theta,1):'—']];
+$('wv-nums').innerHTML=it.map(function(v){return '<div style="background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:8px 10px"><div style="font-size:11px;color:var(--color-text-secondary)">'+v[0]+'</div><div style="font-size:14px;font-weight:500;margin-top:2px">'+v[1]+'</div></div>';}).join('');
+$('wv-av').textContent=fmt(S.a,1)+' mm';$('wv-bv').textContent=fmt(S.b,1)+' mm';$('wv-fv').textContent=fmt(S.f,1)+' GHz';}
+function angleInset(th){const g=cxW,x0=Wg-142,y0=Hg-26,L=84;g.save();g.fillStyle='rgba(255,255,255,0.94)';g.fillRect(x0-12,y0-76,146,88);g.font='500 11px '+FONT;g.fillStyle='#5F5E5A';g.fillText('射线与 z 轴夹角',x0-8,y0-60);g.font='500 12px '+FONT;g.fillStyle='#534AB7';g.fillText('θ = '+fmt(th,1)+'°',x0-8,y0-44);g.strokeStyle='#a8adb5';g.lineWidth=1;g.beginPath();g.moveTo(x0,y0);g.lineTo(x0+L,y0);g.stroke();g.font='500 11px '+FONT;g.fillStyle='#5F5E5A';g.fillText('z',x0+L+3,y0+4);const r=th*Math.PI/180,ex=x0+L*Math.cos(r),ey=y0-L*Math.sin(r);g.strokeStyle='#D85A30';g.lineWidth=2;g.beginPath();g.moveTo(x0,y0);g.lineTo(ex,ey);g.stroke();g.strokeStyle='#534AB7';g.lineWidth=1.2;g.beginPath();g.arc(x0,y0,24,-r,0);g.stroke();g.restore();}
+function drawGuide(){const d=cur,a=S.a/1000,b=S.b/1000,B=b/a,L=4;cxW.clearRect(0,0,Wg,Hg);C.cx=cxW;C.ox=Wg*0.70;C.oy=Hg*0.44;C.s=Math.min(Wg,Hg)*0.20*zoom;
+const O=[0,0,0],Ax=[1,0,0],Ay=[0,B,0],Axy=[1,B,0],E=[0,0,L],Ex=[1,0,L],Ey=[0,B,L],Exy=[1,B,L];
+const faces=[[[O,Ax,Ex,E],'rgba(133,183,235,0.10)'],[[Ay,Axy,Exy,Ey],'rgba(133,183,235,0.14)'],[[O,Ay,Ey,E],'rgba(133,183,235,0.07)'],[[Ax,Axy,Exy,Ex],'rgba(133,183,235,0.07)']];
+faces.forEach(function(f){const q=f[0];f.d=P((q[0][0]+q[1][0]+q[2][0]+q[3][0])/4,(q[0][1]+q[1][1]+q[2][1]+q[3][1])/4,(q[0][2]+q[1][2]+q[2][2]+q[3][2])/4).d;});
+faces.sort(function(p,q){return p.d-q.d;}).forEach(function(f){poly(f[0],f[1]);});
+poly([O,Ax,Axy,Ay],'rgba(133,183,235,0.20)');
+const edge='rgba(70,90,110,0.5)',rim='rgba(24,70,115,0.85)';
+[[O,Ax],[Ax,Axy],[Axy,Ay],[Ay,O]].forEach(function(e){seg(e[0],e[1],rim,1.6);});
+[[O,E],[Ax,Ex],[Ay,Ey],[Axy,Exy]].forEach(function(e){seg(e[0],e[1],edge,1);});
+[[E,Ex],[Ex,Exy],[Exy,Ey],[Ey,E]].forEach(function(e){seg(e[0],e[1],'rgba(70,90,110,0.4)',1,[4,4]);});
+tag('a',[0.5,0,0],'#185FA5',-4,16);tag('b',[0,B/2,0],'#3B6D11',-16,2);tag('z 传播方向',[0.5,B,L+0.55],'#5F5E5A',-34,18);
+vec(O,[0.24,0,0],'#a8adb5',1,'x',0,14);vec(O,[0,0.24,0],'#a8adb5',1,'y',-12,0);vec(O,[0,0,0.24],'#a8adb5',1,'z',2,12);
+if($('wg-stand').checked&&d.kc>0){const N=90;let px=null,py=null;for(let i=0;i<=N;i++){const t=i/N,x=t,y=B/2+0.16*Math.sin(S.m*Math.PI*t);if(px)seg([px[0],px[1],0],[x,y,0],'rgba(83,74,183,0.75)',1.2);px=[x,y];}for(let i=0;i<=N;i++){const t=i/N,y=t*B,x=0.5+0.13*Math.sin(S.n*Math.PI*t);if(py)seg([py[0],py[1],0],[x,y,0],'rgba(59,109,17,0.7)',1.2);py=[x,y];}}
+if(d.prop){const N=600,pts=[];for(let i=0;i<=N;i++){const z=i/N*L,zp=z*a;const xp=d.kx>0?fold((d.kx/d.beta)*zp+a/2,a):a/2;const yp=d.ky>0?fold((d.ky/d.beta)*zp+b/2,b):b/2;pts.push([xp/a,yp/a,z]);}for(let i=1;i<pts.length;i++)seg(pts[i-1],pts[i],'#D85A30',1.8);vec(pts[N-9],pts[N-1],'#D85A30',1.8,'',0,0);angleInset(d.theta);}else{const N=240;let pu=null,pd=null;for(let i=0;i<=N;i++){const z=i/N*L,amp=0.32*Math.exp(-d.alpha*z*a);const u=[0.5,B/2+amp,z],v=[0.5,B/2-amp,z];if(pu){seg(pu,u,'rgba(163,45,45,0.6)',1.2);seg(pd,v,'rgba(163,45,45,0.6)',1.2);}pu=u;pd=v;}seg([0.5,B/2,0],[0.5,B/2,L],'rgba(163,45,45,0.5)',1,[4,4]);cxW.save();cxW.font='500 12px '+FONT;cxW.fillStyle='#A32D2D';cxW.fillText('f < fc：β = jα，场沿 z 按 e^(−αz) 衰减',14,22);cxW.fillText('无传播射线，反弹图像不成立',Wg-222,Hg-26);cxW.restore();}
+const P0=[0.5,B/2,-0.75],g=0.55;seg(P0,[0.5,B/2,0],'rgba(70,90,110,0.45)',1,[3,4]);
+vec(P0,[0.5+g*d.X,B/2,-0.75],'#185FA5',2,'kx',-6,18);
+vec(P0,[0.5,B/2+g*d.Y,-0.75],'#3B6D11',2,'ky',10,-8);
+if(d.prop){vec(P0,[0.5,B/2,-0.75+g*d.B],'#A32D2D',2,'β',10,15);}else{seg(P0,[0.5,B/2,-0.75+g*d.A],'rgba(163,45,45,0.65)',1.5,[4,4]);tag('β = jα',[0.5,B/2,-0.75+g*d.A],'#A32D2D',8,15);}
+}
+function drawK(){const d=cur,X=d.X,Y=d.Y,B=d.B,K=d.K,Kc=d.Kc;cxK.clearRect(0,0,Wk,Hk);C.cx=cxK;C.ox=Wk*0.46;C.oy=Hk*0.66;C.s=Math.min(Wk,Hk)*0.46*zoom;
+for(let i=0.25;i<=1.001;i+=0.25){seg([i,0,0],[i,1.05,0],'#e9edf3',0.6);seg([0,i,0],[1.05,i,0],'#e9edf3',0.6);}
+seg([-0.14,0,0],[1.2,0,0],'#a8adb5',1);seg([0,-0.14,0],[0,1.2,0],'#a8adb5',1);seg([0,0,-0.14],[0,0,1.2],'#a8adb5',1);
+tag('x',[1.23,0,0],'#5F5E5A',-2,14);tag('y',[0,1.23,0],'#5F5E5A',-2,-4);tag('z 传播方向',[0,0,1.23],'#5F5E5A',-10,14);
+if($('wv-sph').checked){for(let pl=0;pl<3;pl++){for(let i=0;i<60;i++){const t1=i/60*2*Math.PI,t2=(i+1)/60*2*Math.PI;let p,q;if(pl===0){p=[K*Math.cos(t1),K*Math.sin(t1),0];q=[K*Math.cos(t2),K*Math.sin(t2),0];}else if(pl===1){p=[K*Math.cos(t1),0,K*Math.sin(t1)];q=[K*Math.cos(t2),0,K*Math.sin(t2)];}else{p=[0,K*Math.cos(t1),K*Math.sin(t1)];q=[0,K*Math.cos(t2),K*Math.sin(t2)];}seg(p,q,'rgba(83,74,183,0.28)',0.8,[3,4]);}}}
+const O=[0,0,0],Q=[X,Y,0],T=[X,Y,B],Zb=[0,0,B];
+if($('wv-aux').checked){poly([O,[X,0,0],Q,[0,Y,0]],'rgba(250,238,218,0.55)');seg(O,[0,Y,0],'rgba(59,109,17,0.4)',1,[4,4]);seg([X,0,0],Q,'#d3c1a0',1,[4,4]);seg([0,Y,0],Q,'#d3c1a0',1,[4,4]);seg([0,Y,0],[0,Y,B],'#dcd8cf',0.8,[3,4]);seg([X,0,0],[X,0,B],'#dcd8cf',0.8,[3,4]);seg([X,0,B],T,'#dcd8cf',0.8,[3,4]);seg([0,Y,B],T,'#dcd8cf',0.8,[3,4]);seg(O,Zb,'rgba(163,45,45,0.45)',1,[4,4]);seg(Zb,T,'rgba(163,45,45,0.45)',1,[4,4]);}
+if(d.prop){poly([O,Q,T],'rgba(238,237,254,0.65)');const t=0.075,ux=X/Math.max(Kc,1e-9),uy=Y/Math.max(Kc,1e-9),p1=[X-ux*t,Y-uy*t,0],p2=[X-ux*t,Y-uy*t,t],p3=[X,Y,t];seg(p1,p2,'#888780',1);seg(p2,p3,'#888780',1);}
+vec(O,[X,0,0],'#185FA5',2.2,'kx',-4,18);
+vec([X,0,0],Q,'#3B6D11',2.2,'ky',9,2,null,0.62);
+vec(O,Q,'#BA7517',2.6,'kc',-30,-4,null,0.34);
+if(d.prop){vec(Q,T,'#A32D2D',2.6,'β',11,2,null,0.55);vec(O,T,'#534AB7',3.2,'k',8,-8,null,0.84);}else{vec(Q,[X,Y,d.A],'#A32D2D',2,'α（衰减）',8,2,[5,4]);cxK.save();cxK.font='500 12px '+FONT;cxK.fillStyle='#A32D2D';cxK.fillText('f < fc：β = jα，场沿 z 按 e^(−αz) 衰减',14,22);cxK.restore();tag('|k| < kc',[X*0.45,Y*0.45,0],'#534AB7',-10,-8);}
+}
+function refresh(){cur=calc();ui();dirty=true;}
+function preset(m,n){S.m=m;S.n=n;$('wv-m').value=m;$('wv-n').value=n;const t=calc(),need=t.fc/1e9*1.35;if(S.f<need){S.f=Math.min(40,Math.round(need*10)/10);$('wv-f').value=S.f;}refresh();}
+document.querySelectorAll('[data-p]').forEach(function(b){b.addEventListener('click',function(){const v=b.dataset.p.split(',');preset(+v[0],+v[1]);});});
+['wv-a','wv-b','wv-f'].forEach(function(id){$(id).addEventListener('input',function(){S[id.slice(3)]=+this.value;refresh();});});
+['wv-m','wv-n'].forEach(function(id){$(id).addEventListener('change',function(){S[id.slice(3)]=+this.value;if(S.m===0&&S.n===0){S.m=1;$('wv-m').value=1;}refresh();});});
+['wv-sph','wv-aux','wg-stand'].forEach(function(id){$(id).addEventListener('change',function(){dirty=true;});});
+$('wv-auto').addEventListener('change',function(){auto=this.checked;});
+$('wv-reset').addEventListener('click',function(){yaw=-0.62;pitch=0.38;zoom=1;dirty=true;});
+[cvW,cvK].forEach(function(cv){cv.addEventListener('pointerdown',function(e){drag=true;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId);});cv.addEventListener('pointermove',function(e){if(!drag)return;yaw+=(e.clientX-lx)*0.008;pitch=Math.max(-1.2,Math.min(1.2,pitch+(e.clientY-ly)*0.006));lx=e.clientX;ly=e.clientY;dirty=true;});cv.addEventListener('pointerup',function(){drag=false;});cv.addEventListener('pointercancel',function(){drag=false;});cv.addEventListener('wheel',function(e){e.preventDefault();zoom=Math.max(0.55,Math.min(2.2,zoom*(e.deltaY>0?0.92:1.08)));dirty=true;},{passive:false});});
+const ro=new ResizeObserver(function(){fit();});ro.observe(cvW);ro.observe(cvK);
+fit();refresh();
+(function loop(){if(auto&&!drag){yaw+=0.0012;dirty=true;}if(dirty&&cur){drawGuide();drawK();dirty=false;}requestAnimationFrame(loop);})();
+})();
+</script>
+</body>
+</html>
