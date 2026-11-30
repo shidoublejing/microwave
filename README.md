@@ -11,6 +11,7 @@ index.html              外壳页面（侧边栏、顶部栏、iframe 容器、h
 apps/smith-chart.html   案例：史密斯圆图 · LC 阻抗匹配设计
 apps/waveguide.html     案例：矩形波导 · 立体透视与波矢空间矢量图
 apps/traveling-wave.html 案例：行波与驻波 · 传输线电压可视化
+apps/transmission-line/ 案例：传输线计算器（index.html + styles.css + app.js）
 ```
 
 ## 新增一个交互案例
@@ -26,7 +27,7 @@ apps/traveling-wave.html 案例：行波与驻波 · 传输线电压可视化
   tag: '选型',                  // 小标签，可留空字符串
   desc: '低通/带通滤波器参数设计与响应曲线',
   file: 'apps/filter.html',
-  icon: 'grid'                  // 可选：'chart' | 'wave' | 'grid' | 'pulse'
+  icon: 'grid'                  // 可选：'chart' | 'wave' | 'grid' | 'pulse' | 'line'
 }
 ```
 

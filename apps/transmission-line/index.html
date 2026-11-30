@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>传输线计算器 · Transmission Line Studio</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" fill="none">
+          <rect x="3" y="24" width="34" height="10" rx="2" stroke="currentColor" stroke-width="2"/>
+          <rect x="13" y="8" width="14" height="8" rx="2" fill="currentColor" opacity=".85"/>
+          <path d="M20 16v8M7 29h6M27 29h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <h1>传输线计算器</h1>
+        <p>阻抗 · 尺寸 · 损耗 · 反向综合</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="badge">TEM / Quasi-TEM</span>
+      <button class="ghost-btn" id="resetBtn" type="button">恢复默认</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel controls" aria-label="参数输入">
+      <div class="panel-head">
+        <h2>参数设置</h2>
+        <span class="hint" id="modeHint">几何尺寸 → 电气特性</span>
+      </div>
+
+      <div class="segmented" id="typeTabs" role="tablist" aria-label="传输线类型"></div>
+
+      <div class="mode-row">
+        <div class="segmented small" id="modeTabs" role="tablist" aria-label="计算方向">
+          <button type="button" data-mode="forward" class="active">正向计算</button>
+          <button type="button" data-mode="reverse">反向综合</button>
+        </div>
+        <div class="reverse-target" id="reverseTarget" hidden>
+          <label for="targetZ">目标阻抗 Z₀</label>
+          <div class="input-with-unit">
+            <input type="number" id="targetZ" value="50" min="1" max="1000" step="0.1" />
+            <span>Ω</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="preset-row">
+        <label for="presetSelect">快速预设</label>
+        <select id="presetSelect">
+          <option value="">选择预设方案…</option>
+        </select>
+      </div>
+
+      <div class="field-group" id="commonFields"></div>
+      <div class="field-group" id="typeFields"></div>
+
+      <p class="note" id="geometryNote"></p>
+    </section>
+
+    <section class="panel results" aria-label="计算结果">
+      <div class="panel-head">
+        <h2>计算结果</h2>
+        <div class="result-actions">
+          <span class="pill" id="typePill">微带线</span>
+          <button class="ghost-btn small" id="copyBtn" type="button">复制结果</button>
+        </div>
+      </div>
+
+      <div class="hero-result">
+        <div class="hero-main">
+          <span class="hero-label">特性阻抗 Z₀</span>
+          <span class="hero-value" id="z0Value">—</span>
+          <span class="hero-unit">Ω</span>
+        </div>
+        <div class="hero-sub" id="heroSub"></div>
+      </div>
+
+      <div class="solved-bar" id="solvedBar" hidden></div>
+
+      <div class="metric-grid" id="metricGrid"></div>
+
+      <div class="diagram-card">
+        <div class="card-title">
+          <h3>截面示意</h3>
+          <span class="hint">按当前尺寸比例绘制（非严格等比）</span>
+        </div>
+        <div id="diagram"></div>
+      </div>
+
+      <div class="chart-grid">
+        <div class="chart-card">
+          <div class="card-title"><h3>衰减 vs 频率</h3><span class="hint">dB/m</span></div>
+          <canvas id="lossChart" height="180"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="card-title"><h3>有效介电常数 vs 频率</h3><span class="hint">εeff</span></div>
+          <canvas id="epsChart" height="180"></canvas>
+        </div>
+      </div>
+
+      <details class="formula-card">
+        <summary>计算公式与适用说明</summary>
+        <div id="formulaText"></div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="footer">
+    解析公式适用于常规尺寸与均匀介质；毫米波、复杂叠层、高损耗或窄间隙结构建议用电磁场仿真软件复核。
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
